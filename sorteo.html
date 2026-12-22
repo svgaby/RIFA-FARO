@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rifa para Fin de Año — Faro Holístico</title>
+  <style>
+    :root {
+      --bg-1: #040b18;
+      --bg-2: #0a1f3d;
+      --bg-3: #061326;
+      --gold: #ffd166;
+      --gold-soft: #ffe8a3;
+      --free-1: #16a34a;
+      --free-2: #15803d;
+      --picked-1: #facc15;
+      --picked-2: #ca8a04;
+      --taken-1: #dc2626;
+      --taken-2: #991b1b;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --card: rgba(11, 20, 38, 0.78);
+      --border: rgba(255, 209, 102, 0.35);
+
+      /* Coordenadas maestras del faro y su linterna */
+      --lh-right: 9vw;
+      --lh-top: 14vh;
+      --lh-width: 76px;
+      --lantern-offset-y: 21px; /* centro vertical de .lh-lantern */
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 55%, var(--bg-3) 100%);
+      padding: 16px 12px 100px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* === ESCENA DEL FARO HOLÍSTICO === */
+    .lighthouse-scene {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    /* Luna llena */
+    .full-moon {
+      position: absolute;
+      top: 7vh;
+      left: 8vw;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 32% 30%, #fffef5 0%, #f8f3d6 58%, #dfd5a8 100%);
+      box-shadow:
+        0 0 24px rgba(255, 248, 214, 0.55),
+        0 0 65px rgba(203, 213, 225, 0.22);
+      opacity: 0.92;
+    }
+
+    .full-moon::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 28% 62%, rgba(148, 163, 184, 0.22) 0, transparent 18%),
+        radial-gradient(circle at 65% 36%, rgba(148, 163, 184, 0.18) 0, transparent 14%),
+        radial-gradient(circle at 58% 72%, rgba(148, 163, 184, 0.16) 0, transparent 12%);
+    }
+
+    /* Estrellas chiquitas que prenden y apagan */
+    .stars-layer {
+      position: absolute;
+      inset: 0;
+    }
+
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: #fff8dc;
+      box-shadow: 0 0 6px rgba(255, 242, 190, 0.9);
+      opacity: 0.15;
+      animation: starBlink var(--dur, 4s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    @keyframes starBlink {
+      0%, 100% { opacity: 0.12; transform: scale(0.75); }
+      50%      { opacity: 0.98; transform: scale(1.25); }
+    }
+
+    /* Pivote exacto en el centro de la linterna del faro */
+    .beam-pivot {
+      position: absolute;
+      top: calc(var(--lh-top) + var(--lantern-offset-y));
+      right: var(--lh-right);
+      width: 0;
+      height: 0;
+      transform: translateX(50%);
+      animation: sweepBeam 9s ease-in-out infinite;
+    }
+
+    /* El haz sale hacia la izquierda desde x = 0 (el centro de la linterna) */
+    .beam {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 120vw;
+      height: 28vh;
+      transform: translateY(-50%);
+      transform-origin: 100% 50%;
+      background: linear-gradient(
+        270deg,
+        rgba(255, 248, 214, 0.62) 0%,
+        rgba(255, 224, 130, 0.28) 28%,
+        rgba(255, 209, 102, 0.09) 68%,
+        rgba(255, 209, 102, 0) 100%
+      );
+      clip-path: polygon(0% 42%, 100% 49.6%, 100% 50.4%, 0% 58%);
+      filter: blur(5px);
+    }
+
+    /* Halo centrado exactamente en la linterna */
+    .lamp-glow {
+      position: absolute;
+      top: calc(var(--lh-top) + var(--lantern-offset-y));
+      right: var(--lh-right);
+      width: 56px;
+      height: 56px;
+      transform: translate(50%, -50%);
+      border-radius: 50%;
+      background: radial-gradient(
+        circle,
+        rgba(255, 252, 228, 0.95) 0%,
+        rgba(255, 209, 102, 0.52) 38%,
+        rgba(255, 209, 102, 0) 74%
+      );
+      animation: pulseGlow 3.6s ease-in-out infinite;
+    }
+
+    /* Silueta del faro centrada en --lh-right */
+    .lighthouse {
+      position: absolute;
+      right: var(--lh-right);
+      top: var(--lh-top);
+      width: var(--lh-width);
+      height: calc(100vh - var(--lh-top));
+      transform: translateX(50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      opacity: 0.52;
+    }
+
+    .lh-cap {
+      width: 28px;
+      height: 12px;
+      background: #0f172a;
+      border-radius: 14px 14px 2px 2px;
+      border: 1px solid rgba(255, 209, 102, 0.3);
+    }
+
+    .lh-lantern {
+      width: 22px;
+      height: 18px;
+      background: radial-gradient(circle, #fffbe0 0%, #ffd166 60%, rgba(255, 209, 102, 0.35) 100%);
+      box-shadow: 0 0 24px rgba(255, 209, 102, 0.85);
+      border-radius: 2px;
+    }
+
+    .lh-deck {
+      width: 38px;
+      height: 6px;
+      background: #0b1220;
+      border-radius: 2px;
+    }
+
+    .lh-tower {
+      width: 58px;
+      flex: 1;
+      clip-path: polygon(22% 0%, 78% 0%, 100% 100%, 0% 100%);
+      background: linear-gradient(
+        180deg,
+        #1e293b 0%,
+        #1e293b 22%,
+        #334155 22%,
+        #334155 40%,
+        #1e293b 40%,
+        #1e293b 62%,
+        #334155 62%,
+        #334155 80%,
+        #0f172a 80%
+      );
+      border-top: 1px solid rgba(255, 209, 102, 0.25);
+    }
+
+    /* Ondas suaves abajo */
+    .water {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 16vh;
+      background:
+        radial-gradient(ellipse at 75% 10%, rgba(255, 209, 102, 0.14), transparent 55%),
+        linear-gradient(180deg, rgba(14, 116, 144, 0.08) 0%, rgba(2, 6, 23, 0.78) 100%);
+      animation: waterBreath 7s ease-in-out infinite alternate;
+    }
+
+    @keyframes sweepBeam {
+      0%   { transform: translateX(50%) rotate(-24deg); opacity: 0.78; }
+      50%  { transform: translateX(50%) rotate(16deg);  opacity: 0.98; }
+      100% { transform: translateX(50%) rotate(-24deg); opacity: 0.78; }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: translate(50%, -50%) scale(0.94); opacity: 0.85; }
+      50%      { transform: translate(50%, -50%) scale(1.16); opacity: 1; }
+    }
+
+    @keyframes waterBreath {
+      0%   { opacity: 0.75; }
+      100% { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .beam-pivot, .lamp-glow, .star, .water { animation: none; }
+    }
+
+    /* === CONTENIDO PRINCIPAL === */
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      text-align: center;
+      background: var(--card);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 14px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.35);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 209, 102, 0.15);
+      border: 1px solid rgba(255, 209, 102, 0.45);
+      color: var(--gold-soft);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+    }
+
+    h1 {
+      margin: 10px 0 4px;
+      font-size: clamp(1.35rem, 3.8vw, 2.1rem);
+      color: var(--gold);
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 0.96rem;
+      color: var(--gold-soft);
+      font-weight: 600;
+    }
+
+    .prizes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .prize {
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 10px;
+      font-size: 0.88rem;
+    }
+
+    .prize strong {
+      display: block;
+      color: var(--gold);
+      margin-bottom: 3px;
+      font-size: 0.85rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 14px 0 10px;
+      background: var(--card);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 10px 14px;
+    }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-weight: 600;
+      font-size: 0.88rem;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 5px;
+      vertical-align: middle;
+    }
+
+    .dot.free { background: #22c55e; }
+    .dot.picked { background: #facc15; }
+    .dot.taken { background: #ef4444; }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .btn-refresh {
+      background: #1e293b;
+      color: var(--gold-soft);
+      border: 1px solid var(--border);
+    }
+
+    .btn-clear {
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    .random-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      max-width: 520px;
+      margin: 0 auto 8px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(250, 204, 21, 0.38);
+      font-size: 0.86rem;
+    }
+
+    .random-bar strong {
+      color: var(--gold-soft);
+      letter-spacing: 0.02em;
+    }
+
+    .btn-random {
+      background: linear-gradient(160deg, var(--picked-1), var(--picked-2));
+      color: #1c1917;
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .btn-random:hover {
+      filter: brightness(1.06);
+    }
+
+    .status {
+      margin: 0 0 12px;
+      font-size: 0.86rem;
+      color: var(--muted);
+      text-align: center;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Cuadrícula compacta: la mitad de tamaño */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      gap: 5px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .tile {
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tile.free {
+      background: linear-gradient(160deg, var(--free-1), var(--free-2));
+      color: #ffffff;
+    }
+
+    .tile.free:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    .tile.selected {
+      background: linear-gradient(160deg, var(--picked-1), var(--picked-2));
+      color: #1c1917;
+      border-color: #fef08a;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.35);
+    }
+
+    .tile.taken {
+      background: linear-gradient(160deg, var(--taken-1), var(--taken-2));
+      color: #fee2e2;
+      cursor: not-allowed;
+      opacity: 0.92;
+    }
+
+    .checkout {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(2, 6, 23, 0.94);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 20;
+    }
+
+    .checkout-inner {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.92rem;
+    }
+
+    .btn-wa {
+      background: #22c55e;
+      color: #052e16;
+      text-decoration: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-wa.disabled {
+      background: #475569;
+      color: #cbd5e1;
+      pointer-events: none;
+    }
+
+    @media (max-width: 600px) {
+      :root {
+        --lh-right: 6vw;
+        --lh-top: 18vh;
+        --lh-width: 56px;
+      }
+
+      .prizes { grid-template-columns: 1fr; }
+      .random-bar { max-width: 100%; }
+      .grid {
+        grid-template-columns: repeat(10, minmax(0, 1fr));
+        gap: 4px;
+        max-width: 100%;
+      }
+      .tile {
+        height: 31px;
+        font-size: 0.78rem;
+        border-radius: 6px;
+      }
+
+      .full-moon {
+        width: 46px;
+        height: 46px;
+        top: 5vh;
+        left: 5vw;
+      }
+
+      .lighthouse { opacity: 0.36; }
+      .lh-cap { width: 22px; }
+      .lh-lantern { width: 18px; }
+      .lh-deck { width: 30px; }
+      .lh-tower { width: 44px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fondo animado: Faro Holístico -->
+  <div class="lighthouse-scene" aria-hidden="true">
+    <div class="full-moon"></div>
+    <div class="stars-layer" id="starsLayer"></div>
+    <div class="beam-pivot">
+      <div class="beam"></div>
+    </div>
+    <div class="lamp-glow"></div>
+    <div class="lighthouse">
+      <div class="lh-cap"></div>
+      <div class="lh-lantern"></div>
+      <div class="lh-deck"></div>
+      <div class="lh-tower"></div>
+    </div>
+    <div class="water"></div>
+  </div>
+
+  <div class="wrap">
+    <section class="hero">
+      <span class="badge">EDICIÓN FIN DE AÑO</span>
+      <h1>Rifa para Fin de Año — Faro Holístico</h1>
+      <p class="subtitle">Paquete: 5 números por $5.000 ($1.000 por número)</p>
+      <div class="prizes">
+        <div class="prize"><strong>1° PREMIO</strong>Testeo y limpieza energética completa</div>
+        <div class="prize"><strong>2° PREMIO</strong>Terapia de abundancia para 2027</div>
+        <div class="prize"><strong>3° PREMIO</strong>Testeo energético de los 7 chakras</div>
+      </div>
+    </section>
+
+    <div class="toolbar">
+      <div class="stats">
+        <span><i class="dot free"></i>Disponible (<span id="freeCount">100</span>)</span>
+        <span><i class="dot picked"></i>Elegidos (<span id="pickedCount">0</span>/5)</span>
+        <span><i class="dot taken"></i>Reservado (<span id="takenCount">0</span>)</span>
+      </div>
+      <div class="actions">
+        <button class="btn-refresh" id="refreshBtn" type="button">Actualizar planilla</button>
+        <button class="btn-clear" id="clearBtn" type="button">Limpiar elegidos</button>
+      </div>
+    </div>
+
+    <p class="status" id="statusText">Cargando números...</p>
+
+    <div class="random-bar" aria-label="Elección aleatoria">
+      <strong>Elección aleatoria</strong>
+      <button class="btn-random" id="randomBtn" type="button">Elegir 5 al azar</button>
+    </div>
+
+    <main class="grid" id="grid"></main>
+  </div>
+
+  <div class="checkout">
+    <div class="checkout-inner">
+      <div id="pickedSummary">Elegí 5 números para completar tu paquete ($5.000)</div>
+      <a class="btn-wa disabled" id="waLink" target="_blank" rel="noopener">Reservar por WhatsApp</a>
+    </div>
+  </div>
+
+  <script>
+    const CSV_URL = "rifa01.csv";
+    const WHATSAPP_NUMBER = ""; // Opcional: ej. "54911XXXXXXXX"
+
+    const PACK_SIZE = 5;
+    const PACK_PRICE = "$5.000";
+    const reserved = new Map();
+    const selected = new Set();
+
+    const gridEl = document.getElementById("grid");
+    const freeCountEl = document.getElementById("freeCount");
+    const takenCountEl = document.getElementById("takenCount");
+    const pickedCountEl = document.getElementById("pickedCount");
+    const statusEl = document.getElementById("statusText");
+    const summaryEl = document.getElementById("pickedSummary");
+    const waLinkEl = document.getElementById("waLink");
+    const starsLayerEl = document.getElementById("starsLayer");
+
+    function renderStars() {
+      const count = 42;
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement("span");
+        s.className = "star";
+        const size = (Math.random() * 2 + 1.5).toFixed(1);
+        s.style.width = `${size}px`;
+        s.style.height = `${size}px`;
+        s.style.left = `${(Math.random() * 94 + 2).toFixed(1)}%`;
+        s.style.top = `${(Math.random() * 76 + 2).toFixed(1)}%`;
+        s.style.setProperty("--dur", `${(Math.random() * 3.5 + 2.5).toFixed(1)}s`);
+        s.style.setProperty("--delay", `${(Math.random() * 4).toFixed(1)}s`);
+        frag.appendChild(s);
+      }
+      starsLayerEl.appendChild(frag);
+    }
+
+    function parseCSV(text) {
+      const map = new Map();
+      const lines = text.replace(/\r/g, "").split("\n").map(l => l.trim()).filter(Boolean);
+      for (const line of lines) {
+        const sep = line.includes(";") && !line.includes(",") ? ";" : ",";
+        const parts = line.split(sep).map(p => p.replace(/^"|"$/g, "").trim());
+        const rawNum = (parts[0] || "").replace(/^'/, "");
+        if (!/^\d{1,2}$/.test(rawNum)) continue;
+        const num = rawNum.padStart(2, "0");
+        const name = (parts[1] || "").trim();
+        if (name) map.set(num, name);
+      }
+      return map;
+    }
+
+    function pickRandomPack() {
+      const pool = [];
+      for (let i = 0; i < 100; i++) {
+        const num = String(i).padStart(2, "0");
+        if (!reserved.has(num)) pool.push(num);
+      }
+
+      if (pool.length < PACK_SIZE) {
+        statusEl.textContent = `Solo quedan ${pool.length} números disponibles; no alcanza para un paquete de 5.`;
+        return;
+      }
+
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+
+      selected.clear();
+      pool.slice(0, PACK_SIZE).forEach(num => selected.add(num));
+
+      const sorted = Array.from(selected).sort();
+      statusEl.textContent = `Elección aleatoria: ${sorted.join(", ")}.`;
+      renderGrid();
+      updateUI();
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = "";
+      for (let i = 0; i < 100; i++) {
+        const num = String(i).padStart(2, "0");
+        const isTaken = reserved.has(num);
+        const isSelected = selected.has(num);
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = num;
+
+        if (isTaken) {
+          btn.className = "tile taken";
+          btn.disabled = true;
+          btn.title = `Reservado: ${reserved.get(num)}`;
+        } else if (isSelected) {
+          btn.className = "tile selected";
+          btn.title = `Preseleccionado: ${num}`;
+        } else {
+          btn.className = "tile free";
+          btn.title = `Disponible: ${num}`;
+        }
+
+        if (!isTaken) {
+          btn.addEventListener("click", () => {
+            if (selected.has(num)) {
+              selected.delete(num);
+            } else {
+              if (selected.size >= PACK_SIZE) {
+                statusEl.textContent = "Ya elegiste 5 números. Tocá uno amarillo para quitarlo.";
+                return;
+              }
+              selected.add(num);
+            }
+            renderGrid();
+            updateUI();
+          });
+        }
+
+        gridEl.appendChild(btn);
+      }
+    }
+
+    function updateUI() {
+      const takenCount = reserved.size;
+      const freeCount = 100 - takenCount;
+      const picked = Array.from(selected).sort();
+
+      freeCountEl.textContent = freeCount;
+      takenCountEl.textContent = takenCount;
+      pickedCountEl.textContent = picked.length;
+
+      if (picked.length === PACK_SIZE) {
+        summaryEl.textContent = `Paquete listo (${PACK_PRICE}): ${picked.join(", ")}`;
+        const msg = encodeURIComponent(
+          `Hola Faro Holístico, quiero reservar el paquete de 5 números (${PACK_PRICE}) para la Rifa de Fin de Año: ${picked.join(", ")}.`
+        );
+        waLinkEl.href = WHATSAPP_NUMBER
+          ? `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`
+          : `https://wa.me/?text=${msg}`;
+        waLinkEl.classList.remove("disabled");
+      } else {
+        const faltan = PACK_SIZE - picked.length;
+        summaryEl.textContent = picked.length
+          ? `Elegidos: ${picked.join(", ")} (faltan ${faltan} para ${PACK_PRICE})`
+          : `Elegí 5 números para completar tu paquete (${PACK_PRICE})`;
+        waLinkEl.classList.add("disabled");
+        waLinkEl.removeAttribute("href");
+      }
+    }
+
+    async function loadCSV() {
+      statusEl.textContent = "Sincronizando planilla...";
+      try {
+        const sep = CSV_URL.includes("?") ? "&" : "?";
+        const res = await fetch(`${CSV_URL}${sep}t=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const text = await res.text();
+        reserved.clear();
+        parseCSV(text).forEach((v, k) => {
+          reserved.set(k, v);
+          selected.delete(k);
+        });
+        statusEl.textContent = `Planilla cargada (${reserved.size} reservados, ${100 - reserved.size} libres).`;
+      } catch (err) {
+        statusEl.textContent = `No se pudo leer ${CSV_URL} en modo archivo local. Mostrando números libres.`;
+      }
+      renderGrid();
+      updateUI();
+    }
+
+    document.getElementById("randomBtn").addEventListener("click", pickRandomPack);
+    document.getElementById("refreshBtn").addEventListener("click", loadCSV);
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      selected.clear();
+      renderGrid();
+      updateUI();
+    });
+
+    renderStars();
+    renderGrid();
+    updateUI();
+    loadCSV();
+  </script>
+</body>
+</html>
